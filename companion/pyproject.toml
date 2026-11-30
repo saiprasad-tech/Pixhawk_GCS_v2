@@ -1,0 +1,13 @@
+[project]
+name = "pixhawk-companion"
+version = "1.0.0"
+description = "Raspberry Pi companion computer for the Pixhawk_GCS Android app (MAVLink router, HTTP API, MJPEG, person follow)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+filterwarnings = [
+    "ignore::DeprecationWarning:pymavlink.*",
+]

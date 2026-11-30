@@ -1,0 +1,8 @@
+# Normalise line endings; shell scripts must stay LF to run on the Raspberry Pi.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.sh text eol=lf
+gradlew text eol=lf
+*.jar binary
+*.png binary
+*.jpg binary

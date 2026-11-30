@@ -1,0 +1,15 @@
+# Raspberry Pi runtime dependencies (install.sh puts them in a venv created with --system-site-packages).
+#
+# NOT listed on purpose - they come from apt on Raspberry Pi OS Bookworm:
+#   python3-numpy python3-opencv python3-picamera2
+#   * picamera2 / libcamera bindings are not pip-installable.
+#   * apt's OpenCV (4.6) is built against apt's numpy 1.x: do NOT pip-install numpy 2.x into the venv.
+#   * OpenCV 4.x is required for the MobileNet-SSD Caffe model (OpenCV 5 dropped readNetFromCaffe;
+#     the code then falls back to the HOG detector).
+pymavlink>=2.4.40
+pyserial>=3.5
+fastapi>=0.110
+pydantic>=2.0
+uvicorn>=0.29
+PyYAML>=6.0
+bless>=0.2.6; sys_platform == "linux"   # BLE GATT provisioning (optional at runtime)

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quadcopter glyph on the 108dp adaptive-icon canvas (safe zone 66dp) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- arms -->
+    <path android:strokeColor="#E8EEF7" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M38,38 L70,70 M70,38 L38,70" />
+    <!-- rotors -->
+    <path android:fillColor="#00000000" android:strokeColor="#38BDF8" android:strokeWidth="3"
+        android:pathData="M38,38 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
+    <path android:fillColor="#00000000" android:strokeColor="#38BDF8" android:strokeWidth="3"
+        android:pathData="M70,38 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
+    <path android:fillColor="#00000000" android:strokeColor="#38BDF8" android:strokeWidth="3"
+        android:pathData="M38,70 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
+    <path android:fillColor="#00000000" android:strokeColor="#38BDF8" android:strokeWidth="3"
+        android:pathData="M70,70 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
+    <!-- body -->
+    <path android:fillColor="#F59E0B"
+        android:pathData="M54,46 L61,54 L54,62 L47,54 Z" />
+</vector>

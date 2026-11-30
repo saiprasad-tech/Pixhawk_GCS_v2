@@ -1,0 +1,31 @@
+# Pixhawk 2.4.8 precision baseline for ArduCopter 4.5+  (Mission Planner .param format)
+# Load in the app: Params > Load file (only values that differ are applied, after you confirm).
+# Board-level settings only: frame, tune, compass selection and battery voltages are NOT here
+# because they depend on your airframe. Use Setup > Tuning for those.
+#
+# One EKF only (EKF2+EKF3 together overloads the STM32F427)
+AHRS_EKF_TYPE,3
+EK3_ENABLE,1
+EK2_ENABLE,0
+# IMU sampling / main loop (400 Hz is the safe maximum on this CPU)
+INS_FAST_SAMPLE,1
+SCHED_LOOP_RATE,400
+INS_ACCEL_FILTER,10
+# Raw IMU batch logging for FFT/notch setup. Set back to 0 after tuning.
+INS_LOG_BAT_MASK,1
+LOG_DISARMED,0
+# GPS / compass housekeeping
+GPS_AUTO_CONFIG,1
+COMPASS_AUTODEC,1
+# Safety: all pre-arm checks, EKF failsafe -> LAND, RC loss -> RTL
+ARMING_CHECK,1
+FS_EKF_ACTION,1
+FS_THR_ENABLE,1
+# Geofence: max altitude + circle. Adjust FENCE_ALT_MAX to your legal ceiling.
+FENCE_ENABLE,1
+FENCE_TYPE,3
+FENCE_ALT_MAX,120
+FENCE_RADIUS,500
+FENCE_ACTION,1
+# Return-to-launch altitude 30 m (in cm). Raise it if there are taller obstacles.
+RTL_ALT,3000

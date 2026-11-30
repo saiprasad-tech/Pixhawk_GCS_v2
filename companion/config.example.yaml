@@ -1,0 +1,104 @@
+# Pixhawk companion configuration.
+# Copy to /etc/pixhawk-companion/config.yaml (install.sh does this) and edit.
+# Every key is optional; omitted keys use the defaults shown here. Unknown keys are an error.
+
+log_level: INFO
+
+mavlink:
+  # Flight controller link. Pi UART on GPIO14/15 = /dev/serial0 (wired to Pixhawk TELEM2).
+  # For the Pixhawk's USB port use /dev/ttyACM0 (baud is ignored by USB CDC but must be set).
+  device: /dev/serial0
+  baud: 921600                      # must match SERIAL2_BAUD (921 = 921600)
+  sim_connection: udpin:0.0.0.0:14551   # used by `--sim` with no argument
+  # Router endpoints (GCS side)
+  udp_server_host: 0.0.0.0
+  udp_server_port: 14550            # phones/QGC that send here get replies at their address; 0 = off
+  udp_peer_timeout: 15.0
+  udp_outputs: []                   # fixed outputs, e.g. ["192.168.4.255:14550"] (hotspot broadcast)
+  tcp_server_host: 0.0.0.0
+  tcp_server_port: 5760             # 0 = off
+  tcp_max_clients: 8
+  # Companion identity and FC target
+  source_system: 1                  # same system id as the vehicle
+  source_component: 191             # MAV_COMP_ID_ONBOARD_COMPUTER
+  target_system: 1                  # 0 = adopt the first autopilot heartbeat's sysid
+  target_component: 1
+  heartbeat_hz: 1.0                 # companion HEARTBEAT (MAV_TYPE_ONBOARD_CONTROLLER)
+  heartbeat_timeout: 3.0            # FC considered disconnected after this many seconds
+  command_timeout: 3.0              # COMMAND_ACK wait for /api/command
+  request_streams: true             # request telemetry if the FC is not streaming (SR2_* = 0)
+  stream_rate_hz: 4
+  companion_heartbeat_to_gcs: true
+
+api:
+  host: 0.0.0.0
+  port: 8000
+  extra_ports: [80]                 # so http://192.168.4.1/api/wifi (no port) works; needs CAP_NET_BIND_SERVICE
+  cors_origins: ["*"]
+  api_key: ""                       # set to require X-API-Key / Authorization: Bearer (health stays open)
+  rate_limit_per_minute: 1200       # per client IP; 0 = off
+  min_takeoff_alt: 1.0
+  max_takeoff_alt: 50.0
+  min_arm_battery_percent: 20       # for arm_motors {"checks": ["battery"]}
+
+camera:
+  enabled: true
+  backend: auto                     # auto | picamera2 | opencv | test   (auto falls back to test pattern)
+  device_index: 0                   # OpenCV / USB camera index
+  width: 640
+  height: 480
+  fps: 15
+  jpeg_quality: 75
+  rotate_180: false
+  overlay: true                     # draw tracking box on the stream
+  vfov_deg: 48.8                    # vertical FOV: Pi Camera v2 = 48.8, v3 = 41.0, HQ 6mm ~ 43
+  host: 0.0.0.0
+  port: 8080                        # MJPEG: /stream.mjpeg, /snapshot.jpg
+
+tracking:
+  detector: auto                    # auto (MobileNet-SSD, else HOG) | mobilenet_ssd | hog | synthetic
+  prototxt: models/MobileNetSSD_deploy.prototxt       # scripts/download_models.sh
+  caffemodel: models/MobileNetSSD_deploy.caffemodel
+  confidence_threshold: 0.5
+  detect_max_hz: 10.0
+  control_hz: 10.0                  # SET_POSITION_TARGET_LOCAL_NED rate
+  default_distance_m: 5.0
+  min_distance_m: 2.0
+  max_distance_m: 30.0
+  person_height_m: 1.7              # used for distance estimates
+  yaw_gain_deg_s: 60.0              # deg/s per unit of normalized horizontal offset (-1..1)
+  yaw_deadband: 0.05
+  max_yaw_rate_deg_s: 30.0
+  forward_gain: 2.0                 # m/s per unit of relative bbox-height error
+  size_deadband: 0.1
+  max_forward_speed: 2.0
+  max_backward_speed: 1.0
+  altitude_gain: 0.5                # only used when /api/tracking/start gives "height"
+  altitude_deadband_m: 0.3
+  max_climb_rate: 0.5
+  min_follow_height_m: 2.0
+  max_follow_height_m: 30.0
+  min_engage_altitude_m: 1.5        # never send velocity commands below this height
+  detection_timeout_s: 0.5          # older detections count as "target lost"
+  lost_timeout_s: 5.0               # lost this long -> switch to lost_mode and stop
+  lost_mode: LOITER
+
+wifi:
+  interface: wlan0
+  dry_run: auto                     # auto = dry run when not Linux or no nmcli; true/false to force
+  hotspot_connection: pixhawk-hotspot   # created by scripts/softap_mode.sh
+  fallback_to_hotspot: true         # bring the hotspot back if joining the new network fails
+  connection_prefix: "gcs-"
+  apply_delay_s: 2.0
+  connect_timeout_s: 45
+  estimated_restart_time: 30
+
+ble:
+  enabled: true                     # needs `pip install bless` and BlueZ; disabled gracefully otherwise
+  name: PixhawkCompanion
+  service_uuid: 0000abcd-0000-1000-8000-00805f9b34fb
+  ssid_uuid: 0000abce-0000-1000-8000-00805f9b34fb
+  password_uuid: 0000abcf-0000-1000-8000-00805f9b34fb
+  command_uuid: 0000abd0-0000-1000-8000-00805f9b34fb
+  apply_on_password_write: true
+  password_apply_delay_s: 2.0

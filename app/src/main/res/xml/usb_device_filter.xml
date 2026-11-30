@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pixhawk / ArduPilot / PX4 native USB (CDC-ACM) -->
+    <usb-device vendor-id="9900" />   <!-- 0x26AC 3D Robotics (Pixhawk 1 / 2.4.8, PX4 bootloader) -->
+    <usb-device vendor-id="4617" />   <!-- 0x1209 ArduPilot ChibiOS (pid.codes) -->
+    <usb-device vendor-id="11694" />  <!-- 0x2DAE Hex/CubePilot -->
+    <usb-device vendor-id="13735" />  <!-- 0x35A7 Holybro -->
+    <!-- USB-serial chips used by SiK telemetry radios and FTDI cables -->
+    <usb-device vendor-id="1027" />   <!-- 0x0403 FTDI -->
+    <usb-device vendor-id="4292" />   <!-- 0x10C4 Silicon Labs CP210x (3DR/Holybro SiK radios) -->
+    <usb-device vendor-id="6790" />   <!-- 0x1A86 WCH CH340/CH341 -->
+    <usb-device vendor-id="1659" />   <!-- 0x067B Prolific PL2303 -->
+</resources>

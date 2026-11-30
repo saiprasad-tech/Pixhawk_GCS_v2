@@ -1,0 +1,6 @@
+# Development / CI (Windows, macOS, Linux PCs). On the Pi use requirements.txt + apt packages instead.
+-r requirements.txt
+pytest>=8.0
+httpx>=0.27                # FastAPI TestClient
+numpy
+opencv-python-headless     # dev machines only; the Pi uses apt python3-opencv
