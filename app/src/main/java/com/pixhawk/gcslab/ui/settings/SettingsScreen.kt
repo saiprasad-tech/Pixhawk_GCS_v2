@@ -61,6 +61,12 @@ fun SettingsScreen() {
         }
         SectionCard("About") {
             Text("Pixhawk GCS ${BuildConfig.VERSION_NAME}")
+            Text("© 2026 saiprasad-tech · github.com/saiprasad-tech/Pixhawk_GCS_v2", fontSize = 13.sp)
+            Text(
+                "Free to use, modify and share — not for sale. Forks and derived work must credit saiprasad-tech " +
+                    "(see LICENSE: MIT + Commons Clause + Attribution).",
+                fontSize = 12.sp, color = GcsColors.TextDim,
+            )
             Text("Ground control for ArduPilot/PX4 over MAVLink 2. Maps © OpenStreetMap contributors.", fontSize = 12.sp, color = GcsColors.TextDim)
         }
     }

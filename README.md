@@ -153,7 +153,15 @@ Raspberry Pi setup: see [companion/README.md](companion/README.md).
 
 ## License
 
-[MIT](LICENSE) © 2026 saiprasad-tech.
+© 2026 saiprasad-tech. Licensed under the [Pixhawk GCS License](LICENSE): MIT with the
+Commons Clause and an Attribution condition.
+
+- ✅ Free to use, copy, modify and share, and contributions are welcome (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+- ❌ No selling: you may not sell the software, or a paid product or service whose value comes mainly from it.
+- ✍️ Credit required: show "Based on Pixhawk GCS by saiprasad-tech —
+  https://github.com/saiprasad-tech/Pixhawk_GCS_v2" in your README, docs or app's About screen.
+
+Because of the no-selling condition this is "source-available", not OSI open source.
 
 Third-party parts:
 - `app/src/main/java/com/MAVLink/` is generated from the MAVLink message definitions (MIT, MAVLink project).

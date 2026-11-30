@@ -1,6 +1,50 @@
-MIT License
+Pixhawk GCS License — MIT with the Commons Clause and an Attribution condition
 
 Copyright (c) 2026 saiprasad-tech
+https://github.com/saiprasad-tech/Pixhawk_GCS_v2
+
+In short (the full terms below are what count):
+  - You MAY use, copy, modify, share and contribute to this software for free.
+  - You MAY NOT sell it, or sell a product or service whose value comes mainly from it.
+  - You MUST give credit to saiprasad-tech wherever you use or share it.
+
+-------------------------------------------------------------------------------
+"Commons Clause" License Condition v1.0
+
+The Software is provided to you by the Licensor under the License, as defined
+below, subject to the following condition.
+
+Without limiting other conditions in the License, the grant of rights under the
+License will not include, and the License does not grant to you, the right to
+Sell the Software.
+
+For purposes of the foregoing, "Sell" means practicing any or all of the rights
+granted to you under the License to provide to third parties, for a fee or
+other consideration (including without limitation fees for hosting or
+consulting/support services related to the Software), a product or service
+whose value derives, entirely or substantially, from the functionality of the
+Software. Any license notice or attribution required by the License must also
+include this Commons Clause License Condition notice.
+
+Software: Pixhawk GCS (Pixhawk_GCS_v2)
+License: MIT
+Licensor: saiprasad-tech
+
+-------------------------------------------------------------------------------
+Attribution Condition
+
+If you use, copy, modify, or distribute the Software or any work based on it
+(including forks, apps, products, research, publications, videos and demos),
+you must give clear and visible credit to the Licensor, for example:
+
+    "Based on Pixhawk GCS by saiprasad-tech —
+     https://github.com/saiprasad-tech/Pixhawk_GCS_v2"
+
+The credit must appear in your documentation, README, or the "About" screen of
+any app, and you must not remove or alter the credit shown in the Software.
+
+-------------------------------------------------------------------------------
+MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +63,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+(The MIT permission to "sell" above is limited by the Commons Clause, and all
+of the above is subject to the Attribution Condition.)
