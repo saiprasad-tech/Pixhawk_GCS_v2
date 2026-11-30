@@ -150,3 +150,13 @@ Raspberry Pi setup: see [companion/README.md](companion/README.md).
   download, joystick/gamepad hardware input, multi-vehicle.
 - PX4 support is basic (heartbeat, modes, telemetry, missions, params). Setup pages are written
   for ArduPilot.
+
+## License
+
+[MIT](LICENSE) © 2026 saiprasad-tech.
+
+Third-party parts:
+- `app/src/main/java/com/MAVLink/` is generated from the MAVLink message definitions (MIT, MAVLink project).
+- Libraries keep their own licences: osmdroid (Apache-2.0), OkHttp (Apache-2.0),
+  usb-serial-for-android (MIT), AndroidX/Jetpack Compose (Apache-2.0), and pymavlink (LGPL-3.0)
+  for the Python tools and companion.
