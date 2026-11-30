@@ -1,4 +1,4 @@
-Pixhawk GCS License — MIT with the Commons Clause and an Attribution condition
+Pixhawk GCS License — MIT with the Commons Clause, Attribution and Share-Alike conditions
 
 Copyright (c) 2026 saiprasad-tech
 https://github.com/saiprasad-tech/Pixhawk_GCS_v2
@@ -7,6 +7,7 @@ In short (the full terms below are what count):
   - You MAY use, copy, modify, share and contribute to this software for free.
   - You MAY NOT sell it, or sell a product or service whose value comes mainly from it.
   - If you share it or anything based on it, you MUST credit saiprasad-tech.
+  - Copies and forks MUST stay under this same license.
 
 -------------------------------------------------------------------------------
 "Commons Clause" License Condition v1.0
@@ -44,6 +45,17 @@ medium, such as in the README, documentation, or "About" screen. For example:
 You must not remove or alter the credit shown in the Software.
 
 -------------------------------------------------------------------------------
+Share-Alike Condition
+
+Any copy of the Software, and any work based on the Software, that you
+distribute must be distributed under this same License, including the Commons
+Clause, the Attribution Condition and this Share-Alike Condition, with this
+License file included. You may not sublicense, relicense, or distribute the
+Software or any work based on it under any other terms. You may add your own
+copyright notice for your own changes, alongside (never in place of) the
+Licensor's notice.
+
+-------------------------------------------------------------------------------
 MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -64,5 +76,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-(The MIT permission to "sell" above is limited by the Commons Clause, and all
-of the above is subject to the Attribution Condition.)
+(The MIT permission to "sell" above is limited by the Commons Clause, the
+permission to "sublicense" is limited by the Share-Alike Condition, and all of
+the above is subject to the Attribution Condition.)

@@ -16,8 +16,8 @@ Contributions are welcome: bug fixes, new features, tests, docs and flight repor
 ## Licence of contributions
 
 By submitting a pull request, you agree that your contribution is licensed under the same terms
-as the project ([LICENSE](LICENSE)): MIT with the Commons Clause (no selling) and the
-Attribution condition. Your authorship is kept in the git history.
+as the project ([LICENSE](LICENSE)): MIT with the Commons Clause (no selling), the
+Attribution condition and the Share-Alike condition. Your authorship is kept in the git history.
 
 ## Safety
 
