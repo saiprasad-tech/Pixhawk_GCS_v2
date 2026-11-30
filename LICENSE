@@ -6,7 +6,7 @@ https://github.com/saiprasad-tech/Pixhawk_GCS_v2
 In short (the full terms below are what count):
   - You MAY use, copy, modify, share and contribute to this software for free.
   - You MAY NOT sell it, or sell a product or service whose value comes mainly from it.
-  - You MUST give credit to saiprasad-tech wherever you use or share it.
+  - If you share it or anything based on it, you MUST credit saiprasad-tech.
 
 -------------------------------------------------------------------------------
 "Commons Clause" License Condition v1.0
@@ -33,15 +33,15 @@ Licensor: saiprasad-tech
 -------------------------------------------------------------------------------
 Attribution Condition
 
-If you use, copy, modify, or distribute the Software or any work based on it
-(including forks, apps, products, research, publications, videos and demos),
-you must give clear and visible credit to the Licensor, for example:
+If you distribute the Software or any work based on it (including copies,
+forks, apps and products), you must give appropriate credit to the Licensor,
+with a link to the original repository, in any reasonable manner based on the
+medium, such as in the README, documentation, or "About" screen. For example:
 
     "Based on Pixhawk GCS by saiprasad-tech —
      https://github.com/saiprasad-tech/Pixhawk_GCS_v2"
 
-The credit must appear in your documentation, README, or the "About" screen of
-any app, and you must not remove or alter the credit shown in the Software.
+You must not remove or alter the credit shown in the Software.
 
 -------------------------------------------------------------------------------
 MIT License

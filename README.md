@@ -158,8 +158,9 @@ Commons Clause and an Attribution condition.
 
 - ✅ Free to use, copy, modify and share, and contributions are welcome (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 - ❌ No selling: you may not sell the software, or a paid product or service whose value comes mainly from it.
-- ✍️ Credit required: show "Based on Pixhawk GCS by saiprasad-tech —
-  https://github.com/saiprasad-tech/Pixhawk_GCS_v2" in your README, docs or app's About screen.
+- ✍️ Credit required when you share it or anything based on it (copies, forks, apps): include
+  "Based on Pixhawk GCS by saiprasad-tech — https://github.com/saiprasad-tech/Pixhawk_GCS_v2"
+  in your README, docs or app's About screen.
 
 Because of the no-selling condition this is "source-available", not OSI open source.
 
