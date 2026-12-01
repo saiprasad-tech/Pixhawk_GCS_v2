@@ -1,5 +1,6 @@
-# Creates the release signing key for Pixhawk GCS and the git-ignored keystore.properties that
-# app/build.gradle.kts reads. Run it once, from the repository root:
+# Creates the release signing key for Pixhawk GCS and the settings file app/build.gradle.kts reads
+# (~/.android/pixhawk-gcs-keystore.properties, next to the key: outside the project, so it is never
+# committed or synced to the cloud with it). Run it once, from the repository root:
 #   powershell -ExecutionPolicy Bypass -File tools\make_release_key.ps1
 #
 # The password is typed here and handed to keytool through an environment variable, never on the
@@ -11,8 +12,7 @@ param(
     [string]$Name = 'saiprasad-tech'
 )
 $ErrorActionPreference = 'Stop'
-$repo = Split-Path -Parent $PSScriptRoot
-$props = Join-Path $repo 'keystore.properties'
+$props = Join-Path $env:USERPROFILE '.android\pixhawk-gcs-keystore.properties'
 if (Test-Path $KeyStore) { throw "$KeyStore already exists. Delete or move it first if you really want a new key." }
 
 $keytool = @(
@@ -44,5 +44,5 @@ $store = $KeyStore -replace '\\', '/'
     Set-Content -Path $props -Encoding ascii
 Write-Host ""
 Write-Host "Release key created: $KeyStore"
-Write-Host "Build settings written: $props (git-ignored)"
+Write-Host "Build settings written: $props"
 Write-Host "Back up the .jks file and your password somewhere safe now."

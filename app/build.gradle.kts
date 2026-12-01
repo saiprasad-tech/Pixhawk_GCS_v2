@@ -6,10 +6,15 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Release signing key, created once with tools/make_release_key.ps1. keystore.properties is
-// git-ignored; without it release builds fall back to the debug key so anyone can still build.
+// Release signing key, created once with tools/make_release_key.ps1, which keeps its settings next
+// to the key in ~/.android (outside the project, so never committed or cloud-synced with it). A
+// git-ignored keystore.properties in the project root also works. Without either, release builds
+// fall back to the debug key so anyone can still build.
 val keystoreProps = Properties().apply {
-    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    listOf(
+        rootProject.file("keystore.properties"),
+        File(System.getProperty("user.home"), ".android/pixhawk-gcs-keystore.properties"),
+    ).firstOrNull { it.exists() }?.inputStream()?.use { load(it) }
 }
 
 android {

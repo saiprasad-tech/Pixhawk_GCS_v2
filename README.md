@@ -83,9 +83,11 @@ Requirements: Android Studio (Ladybug or newer) or JDK 17+ and Android SDK 35.
 ```
 
 The release build (`assembleRelease`) is shrunk with R8 (about 2 MB; the debug build is about 18 MB).
-It is signed with the key named in a git-ignored `keystore.properties`, which
-`tools\make_release_key.ps1` creates once (it asks for the password itself). Without that file the
-release build falls back to the debug key, so anyone can still build and install it.
+It is signed with the key described in `%USERPROFILE%\.android\pixhawk-gcs-keystore.properties`,
+which `tools\make_release_key.ps1` creates once next to the key (it asks for the password itself).
+That file lives outside the project so it is never committed or cloud-synced with it; a git-ignored
+`keystore.properties` in the project root works too. Without either, the release build falls back to
+the debug key, so anyone can still build and install it.
 
 Debug builds accept a connect shortcut for testing:
 `adb shell am start -n com.pixhawk.gcslab/.MainActivity --es connect tcp:127.0.0.1:5760`. Combine it with
