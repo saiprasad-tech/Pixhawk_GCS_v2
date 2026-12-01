@@ -1,0 +1,23 @@
+# Extra SITL defaults that make ArduPilot's simulator behave more like a Pixhawk 2.4.8 on a
+# real quad, for testing the ground station. Load after ArduPilot's copter.parm:
+#   ArduCopter.elf --model quad --defaults copter.parm,hardware_like.parm ...
+#
+# Serial ports run at their SERIALn_BAUD like real UARTs: TELEM1 (SERIAL1) is 57600, so
+# ArduPilot has to pace streams, parameters and logs exactly as it does on the board.
+SIM_BAUDLIMIT_EN 1
+SERIAL1_BAUD     57
+SERIAL2_BAUD     57
+# u-blox M8N-class GPS: 5 Hz, ~120 ms latency, some position noise, typical satellite count
+SIM_GPS1_HZ      5
+SIM_GPS1_LAG_MS  120
+SIM_GPS1_NOISE   0.3
+SIM_GPS1_NUMSATS 13
+# MS5611 baro and MPU6000/compass noise on a soft-mounted controller
+SIM_BARO_RND     0.2
+SIM_ACC1_RND     0.3
+SIM_GYR1_RND     0.2
+SIM_MAG_RND      2
+# Light, gusty breeze
+SIM_WIND_SPD     3
+SIM_WIND_DIR     250
+SIM_WIND_TURB    1

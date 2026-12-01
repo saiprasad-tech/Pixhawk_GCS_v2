@@ -134,6 +134,17 @@ data class VehicleState(
     val batteryRemaining: Int = -1,
     val batteryConsumedMah: Int = 0,
     val cellVoltages: List<Float> = emptyList(),
+    /** MAV_BATTERY_CHARGE_STATE from BATTERY_STATUS: 0 unknown, 1 ok, 2 low, 3 critical, 4 emergency, 5 failed. */
+    val batteryChargeState: Int = 0,
+    /** BATT_LOW_VOLT / BATT_CRT_VOLT, used only when the autopilot does not report a charge state. */
+    val battLowVolt: Float = 0f,
+    val battCritVolt: Float = 0f,
+
+    // Telemetry radio (SiK RADIO_STATUS), -1 when no radio reports
+    val radioRssi: Int = -1,
+    val radioRemRssi: Int = -1,
+    val radioTxBuf: Int = -1,
+    val radioMillis: Long = 0,
 
     // Home
     val homeLat: Double = Double.NaN,
@@ -183,6 +194,30 @@ data class VehicleState(
         get() = ekfFlags and 0x1F == 0x1F && maxOf(ekfVelVar, ekfPosHorizVar, ekfPosVertVar, ekfCompassVar) < 0.8f
 
     val maxVibration: Float get() = maxOf(vibration.first, vibration.second, vibration.third)
+
+    /**
+     * Battery state as the autopilot judges it. ArduPilot's charge state already applies
+     * BATT_LOW_TIMER, so voltage sag under load does not flicker the warning. The percentage
+     * alone can't be trusted: ArduPilot counts it from mAh used, so a half-charged pack plugged
+     * in shows 100 %.
+     */
+    val batteryLevel: BatteryLevel
+        get() {
+            val v = batteryVoltage
+            return when {
+                batteryChargeState in 3..5 || batteryRemaining in 0..15 -> BatteryLevel.CRITICAL
+                batteryChargeState == 0 && battCritVolt > 0 && v > 1f && v < battCritVolt -> BatteryLevel.CRITICAL
+                batteryChargeState == 2 || batteryRemaining in 16..25 -> BatteryLevel.LOW
+                batteryChargeState == 0 && battLowVolt > 0 && v > 1f && v < battLowVolt -> BatteryLevel.LOW
+                else -> BatteryLevel.OK
+            }
+        }
+
+    val batteryText: String
+        get() = if (batteryRemaining >= 0) "%.1f V, %d%%".format(batteryVoltage, batteryRemaining) else "%.1f V".format(batteryVoltage)
+
+    /** The autopilot reports its RC receiver as unhealthy: no signal, radio failsafe. */
+    val rcLost: Boolean get() = sensorUnhealthy(SENSOR_RC_RECEIVER)
 
     fun sensorUnhealthy(bit: Long): Boolean =
         (sensorsPresent and bit) != 0L && (sensorsEnabled and bit) != 0L && (sensorsHealth and bit) == 0L

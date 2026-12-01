@@ -13,7 +13,15 @@ precise, stable, high-altitude flight out of that board.
 | ![Home](docs/screenshots/home.jpg) | ![Fly](docs/screenshots/fly.jpg) |
 | ![Take off](docs/screenshots/takeoff.jpg) | ![Aircraft status](docs/screenshots/status.jpg) |
 
-*Screenshots from a OnePlus 12 connected to `tools/fake_vehicle.py`.*
+| RC lost → radio failsafe | Telemetry dropout |
+|---|---|
+| ![RC lost](docs/screenshots/failsafe_rc_lost.jpg) | ![Link lost](docs/screenshots/failsafe_link_lost.jpg) |
+| ![Battery failsafe](docs/screenshots/failsafe_battery.jpg) | |
+
+*Top: a OnePlus 12 connected to `tools/fake_vehicle.py`. Bottom: the same phone flying ArduCopter
+4.7.3 SITL over real WiFi through `tools/radio_sim.py` (WiFi-bridge profile) while failures were
+injected. The battery banner fires on the autopilot's voltage failsafe although the mAh-based
+percentage still reads 93 %.*
 
 ## Design
 
@@ -48,6 +56,8 @@ app/          Android app (Kotlin, Jetpack Compose, osmdroid, OkHttp, usb-serial
   src/test/                   unit tests + end-to-end test against the fake vehicle
 companion/    Raspberry Pi companion service (Python): MAVLink router, REST API, camera, follow-me, WiFi/BLE
 tools/        fake_vehicle.py — ArduCopter MAVLink simulator for testing without hardware
+              radio_sim.py — simulated SiK / WiFi / Bluetooth telemetry link (loss, latency, dropouts)
+              sitl/ — Pixhawk 2.4.8-like SITL defaults and a Windows SITL restart helper
 docs/         ARCHITECTURE.md, PIXHAWK_2.4.8_PRECISION_GUIDE.md, params/*.param
 PI_API_SPEC.md   HTTP/BLE contract between the app and the Pi
 ```
@@ -117,6 +127,50 @@ disconnects.
 $env:GCS_TARGET="tcp:127.0.0.1:5760"; .\gradlew.bat :app:testDebugUnitTest --tests "*FlightFunctionsTest"   # real SITL (start it with --speedup 3 and without the --serial0 override)
 ```
 
+### Hardware-like simulation (radio link + failures)
+
+A perfect TCP socket hides most of what goes wrong with real hardware. Two tools close that gap:
+- `tools/sitl/hardware_like.parm` makes SITL behave more like a Pixhawk 2.4.8: TELEM ports limited
+  to 57600 baud, a 5 Hz GPS with lag and noise, sensor noise, a gusty breeze.
+- `tools/radio_sim.py` puts a simulated SiK radio, WiFi bridge or HC-05 between SITL and the app:
+  limited bandwidth, latency, bursty frame loss, bit errors, buffer overflow, `RADIO_STATUS`
+  flow control and on-demand dropouts. See [tools/README.md](tools/README.md).
+
+`HardwareScenariosTest` then flies the real firmware through what goes wrong in the field and
+checks both what the vehicle does and what the app shows the pilot:
+
+| Scenario | Injected with | Expected vehicle behaviour | Expected app behaviour |
+|---|---|---|---|
+| No GPS at arming | `SIM_GPS1_ENABLE=0` | refuses to arm | takeoff refused, banner + pre-arm reason |
+| Wind 8 m/s with gusts | `SIM_WIND_SPD`, `SIM_WIND_TURB` | holds the point | — |
+| Telemetry lost 12 s | radio `cut 12` | GCS failsafe → RTL | "Lost contact" banner, link recovers by itself, pilot takes control back |
+| RC transmitter lost | `SIM_RC_FAIL=1` | radio failsafe → RTL | "RC signal lost" banner |
+| High vibration | `SIM_ACC1_RND` | keeps flying | vibration banner |
+| GPS lost in flight | `SIM_GPS1_ENABLE=0` | EKF/dead-reckoning failsafe | "GPS lost" banner |
+| Geofence breach | 60 m circle, flown out with the virtual sticks | RTL | — |
+| Low battery | `SIM_BATT_VOLTAGE`, `BATT_LOW_VOLT` | battery failsafe → RTL | battery banner and voice callout |
+| Baseline + reboot | `pixhawk248_precision_baseline.param`, then reboot with the radio still up | restarts with the new settings | detects the restart, re-syncs, still flies |
+
+```powershell
+# 1. SITL with the hardware-like defaults
+.\ArduCopter.elf --model quad --home "-35.363261,149.165230,584,353" --speedup 3 --defaults copter.parm,hardware_like.parm --serial0 udpclient:127.0.0.1:14599
+# 2. a SiK radio between SITL's TELEM1 and the app
+python tools\radio_sim.py --vehicle tcp:127.0.0.1:5762 --gcs tcpin:127.0.0.1:5770 --profile sik --control 127.0.0.1:5799
+# 3. every flight function over the radio, then the failure scenarios
+$env:GCS_TARGET="tcp:127.0.0.1:5770"; $env:GCS_SLOW_LINK="1"; .\gradlew.bat :app:testDebugUnitTest --tests "*FlightFunctionsTest"
+$env:GCS_RADIO_CONTROL="127.0.0.1:5799"; .\gradlew.bat :app:testDebugUnitTest --tests "*HardwareScenariosTest"
+.\gradlew.bat :app:testDebugUnitTest --tests "*LinkStressTest"     # 20 rounds of transfers over the radio
+```
+
+The Windows SITL build hangs on a reboot command instead of restarting (Linux SITL and real
+boards restart). On Windows also set `$env:SITL_DIR` to the simulator folder and
+`$env:GCS_SITL_RESTART` to `tools\sitl\restart_sitl.ps1`, which power-cycles SITL with its saved
+parameters while the radio and the app stay connected.
+
+The same radio can feed a real phone over WiFi, like an ESP32 bridge:
+`python tools\radio_sim.py --vehicle tcp:127.0.0.1:5762 --gcs udpout:<phone-ip>:14550 --profile wifi`, then
+**Link → UDP 14550** in the app.
+
 ## Connect real hardware (Pixhawk 2.4.8)
 
 | Link | Wiring | ArduPilot params |
@@ -136,12 +190,36 @@ Raspberry Pi setup: see [companion/README.md](companion/README.md).
   - the app was driven by hand on a OnePlus 12: takeoff, LOITER with both sticks, RTL, fly-here,
     status checklist, logs, and the Pi companion (live video, person-follow engaging, then
     stopping when the pilot switches to RTL)
-- Also covered: unit tests, the end-to-end test against `tools/fake_vehicle.py`, and the
-  companion's own test suite.
-- **Not yet flown on a real Pixhawk.** Bench-test with props off first.
+- **Hardware-like simulation (real firmware, Pixhawk 2.4.8-like SITL, simulated SiK radio):**
+  - every flight function passes over a 57600-baud SiK link with 1 % bursty loss and bit errors
+  - all nine failure scenarios pass: no GPS at arming, 8 m/s gusty wind (held within ~2 m), 12 s
+    telemetry dropout (vehicle RTLs, app recovers the link by itself), RC loss, vibration, GPS
+    loss in flight, geofence, battery failsafe, and a reboot with the 2.4.8 baseline while the
+    radio stays up
+  - on a real phone over real WiFi (WiFi-bridge profile): connect over UDP, take off from the
+    app, RC loss, a 12 s telemetry dropout and a low battery each showed the right banner while
+    ArduPilot ran its failsafe, and a flight-controller restart was picked up without reconnecting
+  - a 20-round stress test of mission/fence/rally transfers and parameter writes over the radio
+    ran without a single failure
+  - these runs found and fixed real-link problems: parameter download giving up on a slow radio,
+    home position lost with one dropped frame, ArduPilot 4.7's renamed parameters, stale echoes
+    when writing vector parameters, battery warnings trusting the mAh-based percentage, missed
+    flight-controller reboots, false mission-upload failures when the last ACK is lost, a stale
+    reject arrives late or an item is re-sent out of sequence, a link-loss figure distorted by line
+    noise, and log requests during a motor test (ArduPilot 4.7 answers with an internal error that
+    blocks arming until a reboot; the app now waits for the motor test to finish)
+- **ArduPilot 4.7 compatibility:** 4.7 renamed many Copter parameters and moved them to SI units
+  (`RTL_ALT` cm → `RTL_ALT_M` m, `WPNAV_SPEED` → `WP_SPD`, `SYSID_MYGCS` → `MAV_GCS_SYSID`,
+  `ARMING_CHECK` → `ARMING_SKIPCHK` …). Setup pages, the tuning wizard, the 2.4.8 baseline and
+  loaded `.param` files work on both naming schemes ([ParamCompat.kt](app/src/main/java/com/pixhawk/gcslab/vehicle/ParamCompat.kt)).
+- Also covered: unit tests, the end-to-end test against `tools/fake_vehicle.py`, the radio
+  emulator's tests and the companion's own test suite.
+- **Not yet flown on a real Pixhawk.** Simulation can't cover the USB OTG and Bluetooth drivers
+  themselves (only their timing), real RF interference, or your airframe's tuning. Bench-test with
+  props off first, then a first hover in STABILIZE/ALT_HOLD with a transmitter in hand.
 - **Virtual sticks on real hardware:**
-  - ArduPilot only accepts them from the GCS whose system ID matches `SYSID_MYGCS` (default 255,
-    the app warns on a mismatch).
+  - ArduPilot only accepts them from the GCS whose system ID matches `SYSID_MYGCS` (called
+    `MAV_GCS_SYSID` from ArduPilot 4.7; default 255, the app warns on a mismatch).
   - They're ignored in GUIDED/AUTO/RTL/LAND (the app says so and offers LOITER).
   - About 3 s after the sticks close, control returns to the RC transmitter
     (`RC_OVERRIDE_TIME`). Always keep a real transmitter bound as backup.

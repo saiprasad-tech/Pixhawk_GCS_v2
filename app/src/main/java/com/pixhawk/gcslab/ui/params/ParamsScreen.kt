@@ -65,7 +65,8 @@ fun ParamsScreen() {
         uri ?: return@rememberLauncherForActivityResult
         runCatching { context.contentResolver.openInputStream(uri)!!.bufferedReader().readText() }
             .onSuccess { text ->
-                val parsed = ParameterManager.parseParamFile(text)
+                // Files from older firmware use classic names; map them to this vehicle's names.
+                val parsed = v.params.translate(ParameterManager.parseParamFile(text))
                 // Only offer values that exist on this vehicle and differ.
                 pendingImport = parsed.filter { (k, value) -> params[k]?.let { kotlin.math.abs(it.value - value) > 1e-5f } ?: false }
             }.onFailure { Toaster.show("Open failed: ${it.message}") }

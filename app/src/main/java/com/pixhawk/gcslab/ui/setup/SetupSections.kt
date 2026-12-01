@@ -181,12 +181,14 @@ private fun ChangeTable(changes: List<ParamChange>, params: Map<String, com.pixh
     val v = GcsApp.instance.vehicle
     val s by v.ui.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val selected = remember(changes) { mutableStateOf(changes.filter { c -> params[c.name]?.let { kotlin.math.abs(it.value - c.value) > 1e-4f } ?: false }.map { it.name }.toSet()) }
+    // Presets use classic names and units; on ArduPilot 4.7+ some live under new names (ParamCompat).
+    fun current(c: ParamChange) = com.pixhawk.gcslab.vehicle.ParamCompat.classicValue(c.name, params)
+    val selected = remember(changes) { mutableStateOf(changes.filter { c -> current(c)?.let { kotlin.math.abs(it - c.value) > 1e-4f * maxOf(1f, kotlin.math.abs(c.value)) } ?: false }.map { it.name }.toSet()) }
     var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         changes.forEach { c ->
-            val cur = params[c.name]
-            val differs = cur != null && kotlin.math.abs(cur.value - c.value) > 1e-4f
+            val cur = current(c)
+            val differs = cur != null && kotlin.math.abs(cur - c.value) > 1e-4f * maxOf(1f, kotlin.math.abs(c.value))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(
                     checked = c.name in selected.value, enabled = cur != null,
@@ -197,7 +199,7 @@ private fun ChangeTable(changes: List<ParamChange>, params: Map<String, com.pixh
                     Text(c.why, fontSize = 11.sp, color = GcsColors.TextDim)
                 }
                 Text(
-                    (cur?.display ?: "n/a") + " → " + trimFloat(c.value), fontSize = 12.sp,
+                    (cur?.let { trimFloat(it) } ?: "n/a") + " → " + trimFloat(c.value), fontSize = 12.sp,
                     color = if (cur == null) GcsColors.TextDim else if (differs) GcsColors.Warn else GcsColors.Good,
                 )
             }

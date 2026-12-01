@@ -77,7 +77,6 @@ import com.pixhawk.gcslab.ui.components.StatusPill
 import com.pixhawk.gcslab.ui.components.TelemetryValue
 import com.pixhawk.gcslab.ui.components.Toaster
 import com.pixhawk.gcslab.ui.components.glass
-import com.pixhawk.gcslab.ui.home.linkLevel
 import com.pixhawk.gcslab.ui.map.MapOverlays
 import com.pixhawk.gcslab.ui.map.MapSources
 import com.pixhawk.gcslab.ui.map.OsmMap
@@ -86,6 +85,9 @@ import com.pixhawk.gcslab.ui.theme.GcsColors
 import com.pixhawk.gcslab.ui.theme.GcsType
 import com.pixhawk.gcslab.util.Geo
 import com.pixhawk.gcslab.vehicle.VehicleState
+import com.pixhawk.gcslab.vehicle.WarnLevel
+import com.pixhawk.gcslab.vehicle.flightWarning
+import com.pixhawk.gcslab.vehicle.linkBars
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
@@ -255,7 +257,7 @@ private fun TopBar(modifier: Modifier, onBack: () -> Unit, onStatus: () -> Unit,
             SignalBars(gpsLevel(s), color = if (s.gpsFix >= 3) GcsColors.Text else GcsColors.Warn)
         }
         Indicator(Icons.Outlined.SettingsInputAntenna, null) { SignalBars(rcLevel(s)) }
-        Indicator(Icons.Outlined.WifiTethering, null) { SignalBars(linkLevel(s.heartbeatOk, stats.lossPercent)) }
+        Indicator(Icons.Outlined.WifiTethering, null) { SignalBars(linkBars(s.heartbeatOk, stats.lossPercent, s)) }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 10.dp)) {
             BatteryGlyph(if (s.heartbeatOk) s.batteryRemaining else -1)
             HSpace(5)
@@ -307,17 +309,8 @@ private fun Banners(modifier: Modifier) {
     val preArm by v.preArm.collectAsStateWithLifecycle()
     val messages by v.statusMessages.collectAsStateWithLifecycle()
 
-    val warning: Pair<String, Color>? = when {
-        s.systemId != 0 && !s.heartbeatOk -> "Lost contact with the aircraft" to GcsColors.Bad
-        !s.heartbeatOk -> null
-        s.batteryRemaining in 0..15 -> "Battery critical (${s.batteryRemaining}%) — land now" to GcsColors.Bad
-        s.batteryRemaining in 16..25 -> "Battery low (${s.batteryRemaining}%)" to GcsColors.Warn
-        s.ekfFlags != 0 && !s.ekfHealthy && s.armed -> "EKF variance high — position may drift" to GcsColors.Warn
-        s.maxVibration > 60 -> "Severe vibration (%.0f)".format(s.maxVibration) to GcsColors.Bad
-        s.maxVibration > 30 && s.armed -> "High vibration (%.0f)".format(s.maxVibration) to GcsColors.Warn
-        !s.armed && preArm != null -> preArm!!.text to GcsColors.Warn
-        s.heartbeatOk && s.gpsFix < 3 -> "Weak GPS signal — position modes unavailable" to GcsColors.Warn
-        else -> null
+    val warning: Pair<String, Color>? = flightWarning(s, preArm)?.let {
+        it.text to if (it.level == WarnLevel.DANGER) GcsColors.Bad else GcsColors.Warn
     }
     val latest = messages.lastOrNull()
     var showLatest by remember { mutableStateOf(false) }
@@ -425,11 +418,14 @@ private fun androidx.compose.foundation.layout.BoxScope.Joysticks() {
     VirtualStick(Modifier.align(Alignment.BottomStart).padding(start = 80.dp, bottom = 90.dp), size = 130.dp, springY = false) { x, y -> yaw = x; thr = (y + 1f) / 2f }
     VirtualStick(Modifier.align(Alignment.BottomEnd).padding(end = 70.dp, bottom = 90.dp), size = 130.dp) { x, y -> roll = x; pitch = y }
 
-    val myGcs = params["SYSID_MYGCS"]?.value?.toInt()
+    // SYSID_MYGCS, renamed MAV_GCS_SYSID in ArduPilot 4.7 (which also accepts a range up to MAV_GCS_SYSID_HI)
+    val myGcs = com.pixhawk.gcslab.vehicle.ParamCompat.classicValue("SYSID_MYGCS", params)?.toInt()
+    val myGcsHi = params["MAV_GCS_SYSID_HI"]?.value?.toInt() ?: 0
+    val gcsIdOk = myGcs == null || app.connection.gcsSystemId == myGcs || (myGcsHi > myGcs && app.connection.gcsSystemId in myGcs..myGcsHi)
     val hint: Pair<String, Boolean>? = when {
         !s.heartbeatOk -> null
-        myGcs != null && myGcs != app.connection.gcsSystemId ->
-            "Sticks ignored: vehicle SYSID_MYGCS=$myGcs, this app is ${app.connection.gcsSystemId} (Settings)" to false
+        !gcsIdOk ->
+            "Sticks ignored: vehicle expects GCS ID $myGcs, this app is ${app.connection.gcsSystemId} (Settings)" to false
         s.modeName in sticksIgnoredIn -> "Sticks inactive in ${s.modeName.replace('_', ' ')}" to true
         else -> null
     }

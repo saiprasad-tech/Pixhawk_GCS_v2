@@ -175,7 +175,7 @@ fun PlanScreen() {
                 // Summary
                 if (layer == MissionType.MISSION) {
                     val dist = MissionStats.distanceMeters(plan.mission, home)
-                    val speed = (vehicle.params.value("WPNAV_SPEED") ?: 500f) / 100f
+                    val speed = (vehicle.params.classicValue("WPNAV_SPEED") ?: 500f) / 100f
                     Text(
                         "Distance ${Geo.formatDistance(dist)} · ≈ %.1f min at %.1f m/s".format(dist / speed.coerceAtLeast(0.5f) / 60, speed),
                         fontSize = 12.sp, color = GcsColors.TextDim,

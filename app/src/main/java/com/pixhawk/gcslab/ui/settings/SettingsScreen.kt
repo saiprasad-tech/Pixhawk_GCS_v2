@@ -57,7 +57,7 @@ fun SettingsScreen() {
         }
         SectionCard("MAVLink") {
             NumberField("GCS system ID", st.gcsSystemId.toFloat(), { st.gcsSystemId = it.toInt() }, Modifier.width(160.dp))
-            Text("255 is the usual GCS ID. Must match SYSID_MYGCS on the vehicle for the GCS failsafe to work.", fontSize = 12.sp, color = GcsColors.TextDim)
+            Text("255 is the usual GCS ID. Must match SYSID_MYGCS (MAV_GCS_SYSID on ArduPilot 4.7+) for the virtual sticks and the GCS failsafe.", fontSize = 12.sp, color = GcsColors.TextDim)
         }
         SectionCard("About") {
             Text("Pixhawk GCS ${BuildConfig.VERSION_NAME}")

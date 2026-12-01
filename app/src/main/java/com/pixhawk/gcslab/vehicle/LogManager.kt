@@ -67,11 +67,32 @@ class LogManager(private val vehicle: Vehicle, private val scope: CoroutineScope
         }
     }
 
+    /**
+     * ArduPilot 4.7 raises an internal error ("flow_of_ctrl", arming blocked until reboot) when a
+     * log request arrives while a motor test is running, so wait for it to finish.
+     */
+    private suspend fun awaitMotorTestEnd() {
+        while (System.currentTimeMillis() < vehicle.motorTestUntil) delay(200)
+    }
+
+    /** Stops any listing or download (before a motor test). */
+    fun stopTransfers() {
+        val busy = _listing.value || _download.value.active
+        listJob?.cancel(); _listing.value = false
+        job?.cancel()
+        if (_download.value.active) { raf?.close(); raf = null; _download.value = _download.value.copy(error = "Stopped for motor test") }
+        if (busy) vehicle.send(msg_log_request_end().apply { target_system = vehicle.targetSystem; target_component = vehicle.targetComponent })
+    }
+
+    private var listJob: Job? = null
+
     fun refreshList() {
-        scope.launch {
+        listJob?.cancel()
+        listJob = scope.launch {
             _listing.value = true
             synchronized(found) { found.clear(); expected = -1 }
             _entries.value = emptyList()
+            awaitMotorTestEnd()
             // ArduPilot ignores log requests while the motors are armed (a running motor test too)
             // and reports num_logs=0 while the last flight's log is still open, so a "0" answer
             // is not final: keep asking for a few seconds.
@@ -99,6 +120,7 @@ class LogManager(private val vehicle: Vehicle, private val scope: CoroutineScope
         chunks = BitSet(chunkCount)
         _download.value = LogDownloadState(entry.id, 0, entry.sizeBytes, file = file)
         job = scope.launch {
+            awaitMotorTestEnd()
             requestRange(entry.id, 0, 0xFFFFFFFFL)
             lastDataAt = System.currentTimeMillis()
             var lastBytes = 0L
@@ -167,8 +189,11 @@ class LogManager(private val vehicle: Vehicle, private val scope: CoroutineScope
     }
 
     fun eraseAll() {
-        vehicle.send(msg_log_erase().apply { target_system = vehicle.targetSystem; target_component = vehicle.targetComponent })
-        synchronized(found) { found.clear() }
-        _entries.value = emptyList()
+        scope.launch {
+            awaitMotorTestEnd()
+            vehicle.send(msg_log_erase().apply { target_system = vehicle.targetSystem; target_component = vehicle.targetComponent })
+            synchronized(found) { found.clear() }
+            _entries.value = emptyList()
+        }
     }
 }

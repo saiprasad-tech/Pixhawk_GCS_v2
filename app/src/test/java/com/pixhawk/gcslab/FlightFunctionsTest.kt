@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -98,7 +99,7 @@ class FlightFunctionsTest {
             note("connected: ${vehicle.state.value.firmwareVersion}, ${vehicle.params.params.value.size} params")
 
             // Make sure the vehicle accepts our stick input (real ArduPilot default is 255 already)
-            if (vehicle.params["SYSID_MYGCS"]?.value != 255f) vehicle.params.set("SYSID_MYGCS", 255f)
+            if (vehicle.params.classicValue("SYSID_MYGCS") != 255f) vehicle.params.setAll(mapOf("SYSID_MYGCS" to 255f))
 
             val home = withTimeout(120_000) { vehicle.state.first { it.hasHome && it.gpsFix >= 3 } }.let { it.homeLat to it.homeLon }
             fun at(n: Double, e: Double) = Geo.offset(home.first, home.second, n, e)
@@ -119,7 +120,8 @@ class FlightFunctionsTest {
             // ---- mission for later AUTO test
             val w1 = at(25.0, 0.0); val w2 = at(25.0, 25.0)
             val mission = listOf(MissionItem.takeoff(12f), MissionItem.waypoint(w1.first, w1.second, 12f), MissionItem.waypoint(w2.first, w2.second, 14f), MissionItem.changeSpeed(4f))
-            assertTrue(vehicle.missions.upload(MissionType.MISSION, mission).isSuccess)
+            val up = vehicle.missions.upload(MissionType.MISSION, mission)
+            assertTrue("mission upload: ${up.exceptionOrNull()?.message} (fence enabled=${vehicle.params.value("FENCE_ENABLE")})", up.isSuccess)
             assertEquals(mission.size, vehicle.missions.download(MissionType.MISSION).getOrThrow().size)
 
             // ---- takeoff (GUIDED → arm → NAV_TAKEOFF); real firmware needs EKF/GPS ready first
@@ -178,7 +180,9 @@ class FlightFunctionsTest {
             assertTrue(mt.ok)
 
             // ---- DataFlash log list (+ download of the smallest one). Requested while the 1 s motor
-            // test may still be spinning: the manager must retry until ArduPilot answers.
+            // test may still be spinning: the manager must hold it until the test ends (ArduPilot 4.7
+            // raises an arming-blocking internal error for log requests during a motor test), then
+            // retry until ArduPilot answers.
             val listStart = System.currentTimeMillis()
             var entries: List<com.pixhawk.gcslab.vehicle.LogEntry>? = null
             while (entries == null && System.currentTimeMillis() - listStart < 90_000) { // like a user tapping "List logs"
@@ -195,13 +199,29 @@ class FlightFunctionsTest {
                 throw AssertionError("log list not answered")
             }
             val smallest = entries.minByOrNull { it.sizeBytes }!!
-            if (smallest.sizeBytes < 3_000_000) {
+            if (System.getenv("GCS_SLOW_LINK") != null) {
+                // Over a 57600-baud radio a full flight log takes many minutes (pilots use USB for
+                // that). Check that the download runs, makes progress and can be cancelled.
+                vehicle.logs.startDownload(smallest, File(tmp, "logs"))
+                val prog = withTimeoutOrNull(60_000) { vehicle.logs.download.first { it.received >= 16_384 || it.done || it.error != null } }
+                val st = vehicle.logs.download.value
+                assertTrue("log download made no progress: $st", prog != null && st.error == null && st.received > 0)
+                note("log download over the slow link: ${st.received} of ${st.total} bytes, ${st.bytesPerSec} B/s, then cancelled")
+                vehicle.logs.cancelDownload()
+            } else if (smallest.sizeBytes < 3_000_000) {
                 vehicle.logs.startDownload(smallest, File(tmp, "logs"))
                 val done = withTimeout(120_000) { vehicle.logs.download.first { it.done || it.error != null } }
                 assertTrue("log download: $done", done.done)
                 note("downloaded log ${smallest.id} (${smallest.sizeBytes} bytes)")
             }
             assertTrue(vehicle.statusMessages.value.isNotEmpty())
+
+            // ---- still armable afterwards: nothing above may leave a latched autopilot error
+            assertTrue(vehicle.setMode("GUIDED").ok)
+            val rearm = vehicle.arm()
+            note("re-arm check: ${rearm.text} ${vehicle.preArm.value?.text ?: ""}")
+            assertTrue("vehicle must still arm after the motor test and log transfers: ${vehicle.preArm.value?.text}", rearm.ok)
+            vehicle.disarm(force = true)
             note("ALL FLIGHT FUNCTIONS PASSED on ${if (realFirmware) "real ArduCopter SITL" else "fake_vehicle.py"}")
         }
     }

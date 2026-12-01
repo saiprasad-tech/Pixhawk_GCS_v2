@@ -39,10 +39,21 @@ data class LinkStats(
     val lostPackets: Int = 0,
     val rxBytesPerSec: Int = 0,
     val lastRxMillis: Long = 0,
+    /** Received / lost (sequence gaps) for the busiest sender on the link: the flight controller. */
+    val mainRx: Int = 0,
+    val mainLost: Int = 0,
 ) {
-    /** Percentage of packets lost, from MAVLink sequence-number gaps. */
+    /**
+     * Percentage of the flight controller's packets lost, from its MAVLink sequence numbers. Other
+     * senders (a radio's RADIO_STATUS, a companion computer) and stray "packets" decoded from line
+     * noise have sequence numbers of their own and would distort a link-wide figure.
+     */
     val lossPercent: Float
-        get() = if (rxPackets + lostPackets == 0L) 0f else lostPackets * 100f / (rxPackets + lostPackets)
+        get() = when {
+            mainRx > 0 -> mainLost * 100f / (mainRx + mainLost)
+            rxPackets + lostPackets == 0L -> 0f
+            else -> lostPackets * 100f / (rxPackets + lostPackets)
+        }
 }
 
 /**
@@ -211,7 +222,17 @@ class MavlinkConnection(
                 val elapsed = now - windowStart
                 val rate = if (elapsed >= 1000) (windowBytes * 1000L / elapsed).toInt() else _stats.value.rxBytesPerSec
                 if (elapsed >= 1000) { windowStart = now; windowBytes = 0 }
+                // Busiest sender, looked up once a second (the tables hold 256×256 slots)
+                var main: com.MAVLink.Messages.MAVLinkStats.ComponentStat? = null
+                if (elapsed >= 1000 || _stats.value.mainRx == 0) {
+                    for (sys in parser.stats.systemStats) {
+                        if (sys == null) continue
+                        for (c in sys.componentStats) if (c != null && (main == null || c.receivedPacketCount > main.receivedPacketCount)) main = c
+                    }
+                }
                 _stats.value = _stats.value.copy(
+                    mainRx = main?.receivedPacketCount ?: _stats.value.mainRx,
+                    mainLost = main?.lostPacketCount ?: _stats.value.mainLost,
                     rxPackets = rxPackets,
                     rxBytes = rxBytes,
                     crcErrors = parser.stats.crcErrorCount,

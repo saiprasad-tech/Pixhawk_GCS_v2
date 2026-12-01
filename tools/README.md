@@ -263,3 +263,50 @@ sim_vehicle.py -v ArduCopter --out=udp:<windows-host-ip>:14550   # then use the 
 
 SITL also listens on TCP 5760 inside WSL. On recent WSL versions that port is reachable from
 Windows at `localhost:5760`, so the emulator can use `10.0.2.2:5760` in the same way.
+
+# radio_sim.py: a simulated telemetry link
+
+`radio_sim.py` sits between a vehicle (SITL or `fake_vehicle.py`) and the app and makes the link
+behave like real hardware instead of a perfect TCP socket. It needs pymavlink only for the SiK
+`RADIO_STATUS` reports.
+
+```powershell
+python tools/radio_sim.py --vehicle tcp:127.0.0.1:5762 --gcs tcpin:0.0.0.0:5770 --profile sik --control 127.0.0.1:5799
+```
+
+| Profile | Models | Throughput | Latency | Loss | Other |
+|---|---|---|---|---|---|
+| `sik` | SiK 433/915 MHz radio at 57600 baud, close range | ~5.7 KB/s shared by both directions | 30–55 ms | 1 %, in bursts | bit errors, 2 KB buffer that overflows, RADIO_STATUS with RSSI and buffer level |
+| `sik-range` | the same radio near the edge of its range | same | 60–140 ms | 8 %, in bursts | more bit errors, low RSSI |
+| `wifi` | ESP8266/ESP32 MAVLink bridge | UART-limited (921600) | 6–26 ms | 1 % | datagram-sized frames |
+| `bt` | HC-05/HC-06 Bluetooth SPP at 57600 | ~5.7 KB/s | 25–65 ms | none | small frames |
+| `perfect` | plain proxy | unlimited | 0 | 0 | — |
+
+Endpoints for `--vehicle` and `--gcs`: `tcp:HOST:PORT` (connect, reconnects when the vehicle
+restarts), `tcpin:HOST:PORT` (listen), `udpin:HOST:PORT`, `udpout:HOST:PORT` (for example
+`udpout:<phone-ip>:14550`, the way a WiFi bridge pushes telemetry to a phone).
+
+The control port takes one command per line and answers with one JSON line:
+`cut SECONDS` (silent dropout in both directions: flying behind a hill, radio unplugged),
+`profile NAME`, `set KEY VALUE` (for example `set loss 0.2`) and `stats`.
+
+Like a real SiK radio it injects `RADIO_STATUS` (sysid 51, compid 68) on both sides once a
+second. The copy sent to the vehicle carries the air radio's transmit-buffer level, which drives
+ArduPilot's adaptive flow control: streams slow down until they fit the radio. The `sik` and
+`wifi` profiles pack whole MAVLink packets into each radio frame (SiK `MAVLINK=1`, the default),
+so a lost frame loses whole messages and `RADIO_STATUS` never lands in the middle of one; `bt`
+is a transparent byte stream like an HC-05.
+
+## Hardware-like SITL
+
+`tools/sitl/hardware_like.parm` adds Pixhawk 2.4.8-like behaviour to ArduPilot SITL: serial
+ports limited to their real baud rate (`SIM_BAUDLIMIT_EN`, TELEM1 at 57600), a 5 Hz u-blox-class
+GPS with latency and noise, baro/IMU/compass noise and a light gusty breeze. Load it after
+ArduPilot's `copter.parm`:
+
+```powershell
+.\ArduCopter.elf --model quad --home "-35.363261,149.165230,584,353" --speedup 3 --defaults copter.parm,hardware_like.parm --serial0 udpclient:127.0.0.1:14599
+```
+
+Note that `Get-Process ArduCopter` does not find the simulator on Windows (its process name is
+`ArduCopter.elf`); stop it by port owner or by id.

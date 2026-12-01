@@ -106,11 +106,16 @@ class MissionManager(private val vehicle: Vehicle, private val scope: CoroutineS
             }
             sendCount()
             var lastSent: (() -> Unit) = sendCount
+            var lastSentSeq = -1
+            var resentFinal = false
+            var earlyRejects = 0
+            var outOfSequence = 0
             var timeouts = 0
             while (true) {
                 val msg = withTimeoutOrNull(2500) { inbox.receive() }
                 if (msg == null) {
                     if (++timeouts > 5) throw MissionTransferException("Vehicle stopped responding")
+                    if (lastSentSeq == wire.lastIndex) resentFinal = true
                     lastSent(); continue
                 }
                 when (msg) {
@@ -119,11 +124,24 @@ class MissionManager(private val vehicle: Vehicle, private val scope: CoroutineS
                         if (seq !in wire.indices) throw MissionTransferException("Vehicle asked for item $seq")
                         val legacy = msg is msg_mission_request
                         val sender = { sendItem(type, seq, wire[seq], legacy) }
-                        sender(); lastSent = sender; timeouts = 0
+                        sender(); lastSent = sender; lastSentSeq = seq; timeouts = 0
                         _transfer.value = _transfer.value.copy(done = seq + 1)
                     }
                     is msg_mission_ack -> {
                         val r = msg.type.toInt()
+                        // The vehicle's final ACK was lost on the radio, we re-sent the last item and the
+                        // vehicle (already finished) objected. Ask what it actually holds before failing.
+                        if (r != 0 && resentFinal && vehicleCount(type) == wire.size) {
+                            store(type, items)
+                            _transfer.value = TransferState(lastResult = "${type.label} uploaded (${items.size} items)")
+                            return@withLock Result.success(Unit)
+                        }
+                        // "Out of sequence": we re-sent an item the vehicle already had (a duplicate
+                        // request on a lossy link). ArduPilot keeps waiting for the right one.
+                        if (r == MAV_MISSION_INVALID_SEQUENCE && ++outOfSequence < 20) continue
+                        // A reject before the vehicle asked for anything may be a late reply to the
+                        // previous transfer; a real refusal of the count repeats when we re-send it.
+                        if (r != 0 && lastSentSeq < 0 && ++earlyRejects < 2) { sendCount(); continue }
                         if (r != 0) throw MissionTransferException("Rejected: ${missionResult(r)}")
                         store(type, items)
                         _transfer.value = TransferState(lastResult = "${type.label} uploaded (${items.size} items)")
@@ -140,6 +158,31 @@ class MissionManager(private val vehicle: Vehicle, private val scope: CoroutineS
         } finally {
             activeType = -1
         }
+    }
+
+    /** How many items of [type] the vehicle holds (MISSION_REQUEST_LIST → MISSION_COUNT), or -1. */
+    private suspend fun vehicleCount(type: MissionType): Int {
+        drain()
+        repeat(3) {
+            vehicle.send(msg_mission_request_list().apply {
+                target_system = vehicle.targetSystem; target_component = vehicle.targetComponent
+                mission_type = type.id.toShort()
+            })
+            val count = withTimeoutOrNull(2500) {
+                var m: MAVLinkMessage
+                do { m = inbox.receive() } while (m !is msg_mission_count)
+                (m as msg_mission_count).count
+            }
+            if (count != null) {
+                // End the download the vehicle just started, so it doesn't wait for item requests.
+                vehicle.send(msg_mission_ack().apply {
+                    target_system = vehicle.targetSystem; target_component = vehicle.targetComponent
+                    this.type = 0; mission_type = type.id.toShort()
+                })
+                return count
+            }
+        }
+        return -1
     }
 
     private fun sendItem(type: MissionType, seq: Int, item: MissionItem, legacy: Boolean) {
@@ -174,6 +217,7 @@ class MissionManager(private val vehicle: Vehicle, private val scope: CoroutineS
         _transfer.value = TransferState(true, "Downloading ${type.label.lowercase()}")
         try {
             var count = -1
+            var lastError: Int? = null
             repeat(4) {
                 if (count >= 0) return@repeat
                 vehicle.send(msg_mission_request_list().apply {
@@ -184,10 +228,12 @@ class MissionManager(private val vehicle: Vehicle, private val scope: CoroutineS
                 while (count < 0 && System.currentTimeMillis() - start < 2500) {
                     val m = withTimeoutOrNull(2500) { inbox.receive() } ?: break
                     if (m is msg_mission_count) count = m.count
-                    if (m is msg_mission_ack && m.type.toInt() != 0) throw MissionTransferException(missionResult(m.type.toInt()))
+                    // Often a late reply to the previous transfer (a duplicate item re-sent over a lossy
+                    // link): only believe it if the vehicle never sends the count.
+                    if (m is msg_mission_ack && m.type.toInt() != 0) lastError = m.type.toInt()
                 }
             }
-            if (count < 0) throw MissionTransferException("No MISSION_COUNT from vehicle")
+            if (count < 0) throw MissionTransferException(lastError?.let { missionResult(it) } ?: "No MISSION_COUNT from vehicle")
             _transfer.value = _transfer.value.copy(total = count)
             val items = ArrayList<MissionItem>(count)
             for (seq in 0 until count) {
@@ -258,6 +304,8 @@ class MissionManager(private val vehicle: Vehicle, private val scope: CoroutineS
             activeType = -1
         }
     }
+
+    private companion object { const val MAV_MISSION_INVALID_SEQUENCE = 13 }
 
     private fun missionResult(r: Int) = when (r) {
         0 -> "accepted"; 1 -> "error"; 2 -> "unsupported frame"; 3 -> "unsupported command"

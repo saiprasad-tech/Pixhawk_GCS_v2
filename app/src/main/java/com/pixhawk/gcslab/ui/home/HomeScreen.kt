@@ -111,7 +111,7 @@ fun HomeScreen(onNavigate: (Dest) -> Unit) {
                     Fact(icon = { BatteryGlyph(s.batteryRemaining) }, text = if (s.heartbeatOk && s.batteryRemaining >= 0) "%d%%  %.1fV".format(s.batteryRemaining, s.batteryVoltage) else "—")
                     Fact(icon = { Icon(Icons.Outlined.SatelliteAlt, null, tint = GcsColors.TextDim, modifier = Modifier.size(16.dp)) },
                         text = if (s.heartbeatOk) "${s.satellites}  ${s.gpsFixName}" else "—")
-                    Fact(icon = { SignalBars(linkLevel(s.heartbeatOk, stats.lossPercent)) },
+                    Fact(icon = { SignalBars(com.pixhawk.gcslab.vehicle.linkBars(s.heartbeatOk, stats.lossPercent, s)) },
                         text = if (s.heartbeatOk) "%.0f%% loss".format(stats.lossPercent) else "—")
                 }
                 VSpace(14)
@@ -147,9 +147,6 @@ fun HomeScreen(onNavigate: (Dest) -> Unit) {
     }
 }
 
-fun linkLevel(ok: Boolean, loss: Float): Int = when {
-    !ok -> 0; loss < 2 -> 4; loss < 8 -> 3; loss < 20 -> 2; else -> 1
-}
 
 @Composable
 private fun Fact(icon: @Composable () -> Unit, text: String) {

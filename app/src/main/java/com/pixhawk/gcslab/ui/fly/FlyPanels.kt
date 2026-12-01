@@ -238,7 +238,7 @@ private fun RthCard(onDismiss: () -> Unit) {
     val v = GcsApp.instance.vehicle
     val s by v.ui.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val rtlAlt = (v.params.value("RTL_ALT") ?: 1500f) / 100f
+    val rtlAlt = (v.params.classicValue("RTL_ALT") ?: 1500f) / 100f
     CenterCard {
         ActionHeader(
             Icons.Outlined.Home, GcsColors.Warn, "Return to home",

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixhawk.gcslab.GcsApp
 import com.pixhawk.gcslab.ui.theme.GcsColors
+import com.pixhawk.gcslab.vehicle.ParamCompat
 import kotlinx.coroutines.launch
 
 /**
@@ -31,9 +32,12 @@ import kotlinx.coroutines.launch
  * Writes immediately (dropdown) or on "Set" (number), verified by the vehicle's echo.
  */
 @Composable
-fun ParamRow(name: String, label: String, choices: List<Pair<Int, String>>? = null, unit: String = "") {
+fun ParamRow(classicName: String, label: String, choices: List<Pair<Int, String>>? = null, unit: String = "") {
     val pm = GcsApp.instance.vehicle.params
     val params by pm.params.collectAsStateWithLifecycle()
+    // ArduPilot 4.7 renamed many parameters (and moved them to SI units): edit whichever this vehicle has.
+    val name = ParamCompat.resolve(classicName) { params.containsKey(it) }
+    val shownUnit = if (name == classicName) unit else ParamCompat.alias(classicName)?.unit ?: unit
     val p = params[name]
     val scope = rememberCoroutineScope()
     var menu by remember { mutableStateOf(false) }
@@ -56,17 +60,24 @@ fun ParamRow(name: String, label: String, choices: List<Pair<Int, String>>? = nu
                     choices.forEach { (v, text) ->
                         DropdownMenuItem(text = { Text("$v: $text") }, onClick = {
                             menu = false
-                            scope.launch { if (pm.set(name, v.toFloat()) == null) Toaster.show("$name not confirmed") else Toaster.show("$name = $v") }
+                            scope.launch { Toaster.show(setResult(name, v.toFloat(), pm.set(name, v.toFloat()))) }
                         })
                     }
                 }
             }
         } else {
             var value by remember(p.value) { mutableFloatStateOf(p.value) }
-            NumberField(if (unit.isEmpty()) "value" else unit, value, { value = it }, Modifier.width(120.dp))
+            NumberField(if (shownUnit.isEmpty()) "value" else shownUnit, value, { value = it }, Modifier.width(120.dp))
             Button(enabled = value != p.value, onClick = {
-                scope.launch { if (pm.set(name, value) == null) Toaster.show("$name not confirmed") else Toaster.show("$name = ${trimFloat(value)}") }
+                scope.launch { Toaster.show(setResult(name, value, pm.set(name, value))) }
             }) { Text("Set") }
         }
     }
+}
+
+/** What to tell the user after a parameter write: confirmed, refused (vehicle kept another value), or no answer. */
+internal fun setResult(name: String, wanted: Float, stored: com.pixhawk.gcslab.vehicle.Parameter?): String = when {
+    stored == null -> "$name not confirmed"
+    kotlin.math.abs(stored.value - wanted) > 1e-4f * maxOf(1f, kotlin.math.abs(wanted)) -> "$name: vehicle kept ${stored.display}"
+    else -> "$name = ${trimFloat(wanted)}"
 }

@@ -48,10 +48,13 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
         unitTests.all { test ->
-            // Point FlightFunctionsTest at a running vehicle, e.g. GCS_TARGET=tcp:127.0.0.1:5760 for ArduPilot SITL.
-            val target = System.getenv("GCS_TARGET") ?: ""
-            test.inputs.property("gcsTarget", target)
-            if (target.isNotBlank()) test.environment("GCS_TARGET", target)
+            // Point the flight tests at a running vehicle, e.g. GCS_TARGET=tcp:127.0.0.1:5760 for ArduPilot
+            // SITL, optionally through tools/radio_sim.py (GCS_SLOW_LINK, GCS_RADIO_CONTROL).
+            for (name in listOf("GCS_TARGET", "GCS_SLOW_LINK", "GCS_RADIO_CONTROL", "GCS_SITL_RESTART", "SITL_DIR")) {
+                val value = System.getenv(name) ?: ""
+                test.inputs.property(name, value)
+                if (value.isNotBlank()) test.environment(name, value)
+            }
         }
     }
 }
