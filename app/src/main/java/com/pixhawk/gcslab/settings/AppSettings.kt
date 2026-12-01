@@ -20,8 +20,9 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean("voice", true)
         set(v) = prefs.edit().putBoolean("voice", v).apply()
 
+    /** Shows the virtual-sticks button in the Fly view (the sticks themselves open only when tapped). */
     var virtualJoystick: Boolean
-        get() = prefs.getBoolean("virtual_joystick", false)
+        get() = prefs.getBoolean("virtual_joystick", true)
         set(v) = prefs.edit().putBoolean("virtual_joystick", v).apply()
 
     /** Show the companion's MJPEG video in the flight view (main view, with the map as mini view). */

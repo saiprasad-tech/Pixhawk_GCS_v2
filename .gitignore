@@ -94,3 +94,8 @@ __pycache__/
 companion/models/*.caffemodel
 companion/models/*.prototxt
 .kotlin/
+
+# Release signing (tools/make_release_key.ps1): never commit the key settings or the key
+keystore.properties
+*.jks
+*.keystore

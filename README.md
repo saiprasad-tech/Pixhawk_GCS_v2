@@ -23,6 +23,17 @@ precise, stable, high-altitude flight out of that board.
 injected. The battery banner fires on the autopilot's voltage failsafe although the mAh-based
 percentage still reads 93 %.*
 
+## Download
+
+Get the latest APK from [Releases](https://github.com/saiprasad-tech/Pixhawk_GCS_v2/releases/latest)
+(about 2 MB, Android 8.0 or newer). Open it on the phone and allow "Install unknown apps" for your
+browser or file manager when Android asks. Updates install over the old version.
+
+Release APKs are signed with the project's key; its certificate SHA-256 fingerprint is
+`e7e6ae83bd1ea398bd317ec8c97c394c60a5b0b8b124f97d15ffd96b26bdd6a2`
+(check with `apksigner verify --print-certs`). An APK signed with any other key is not from this
+project.
+
 ## Design
 
 The app runs landscape-only and full-screen, in the style of consumer drone apps:
@@ -71,8 +82,10 @@ Requirements: Android Studio (Ladybug or newer) or JDK 17+ and Android SDK 35.
 .\gradlew.bat :app:testDebugUnitTest    # unit + end-to-end tests (needs Python + pymavlink for the latter)
 ```
 
-The release build (`assembleRelease`) is shrunk with R8 (about 2 MB) and signed with the debug key so it
-installs directly. Use your own keystore before publishing.
+The release build (`assembleRelease`) is shrunk with R8 (about 2 MB; the debug build is about 18 MB).
+It is signed with the key named in a git-ignored `keystore.properties`, which
+`tools\make_release_key.ps1` creates once (it asks for the password itself). Without that file the
+release build falls back to the debug key, so anyone can still build and install it.
 
 Debug builds accept a connect shortcut for testing:
 `adb shell am start -n com.pixhawk.gcslab/.MainActivity --es connect tcp:127.0.0.1:5760`. Combine it with
